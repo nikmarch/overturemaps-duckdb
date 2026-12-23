@@ -5,3 +5,8 @@ dist/
 # local / tooling
 .claude/
 worker/.wrangler/
+
+# Atlas (papapitufo/atlas): keep the model, not the built page.
+.atlas/*
+!.atlas/model.json
+!.atlas/atlas-overview.png
