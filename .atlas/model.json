@@ -1,0 +1,307 @@
+{
+  "name": "Overture Maps Browser",
+  "exclude": [
+    "**/__tests__/**",
+    "**/*.test.js",
+    "*.config.js",
+    "**/package-lock.json",
+    "**/package.json",
+    "README.md",
+    "docs/**",
+    "docker-compose.yml",
+    "worker/Dockerfile",
+    "worker/wrangler.toml",
+    ".github/**"
+  ],
+  "open": [
+    "world"
+  ],
+  "publish": false,
+  "turns": false,
+  "editorUrl": "",
+  "root": {
+    "id": "world",
+    "kind": "world",
+    "name": "Overture Maps Browser",
+    "children": [
+      {
+        "id": "user",
+        "kind": "actor",
+        "name": "Map user",
+        "summary": "Explores Overture map data in a browser tab"
+      },
+      {
+        "id": "app",
+        "kind": "system",
+        "name": "Overture Maps Browser",
+        "summary": "Query Overture parquet on a map, in the browser",
+        "children": [
+          {
+            "id": "web",
+            "kind": "container",
+            "name": "Browser app",
+            "summary": "React and Leaflet UI with in-tab DuckDB",
+            "children": [
+              {
+                "id": "web-shell",
+                "name": "Shell",
+                "summary": "Boots map, DuckDB, session, then mounts panels",
+                "paths": [
+                  "index.html",
+                  "src/main.jsx",
+                  "src/react/App.jsx",
+                  "src/style.css"
+                ]
+              },
+              {
+                "id": "web-panels",
+                "name": "Controls",
+                "summary": "Load dialog, filter pipeline, search, status and tables",
+                "paths": [
+                  "src/react/components/LoadModal.jsx",
+                  "src/react/components/FilterPipeline.jsx",
+                  "src/react/components/MapSearch.jsx",
+                  "src/react/components/SqlPanel.jsx",
+                  "src/react/components/TablePanel.jsx",
+                  "src/react/components/ProgressOverlay.jsx",
+                  "src/react/components/StatusBar.jsx",
+                  "src/react/components/QueryStatusHud.jsx",
+                  "src/react/components/ViewportCapPill.jsx"
+                ]
+              },
+              {
+                "id": "web-snapviews",
+                "name": "Snapview tools",
+                "summary": "History, overlays, A/B analysis, ad-hoc SQL",
+                "paths": [
+                  "src/react/components/SnapviewHistory.jsx",
+                  "src/react/components/SnapviewMapOverlay.jsx",
+                  "src/react/components/SnapviewTableView.jsx",
+                  "src/react/components/AnalysisPanel.jsx",
+                  "src/react/components/SqlQueryPanel.jsx"
+                ]
+              },
+              {
+                "id": "web-map",
+                "name": "Map canvas",
+                "summary": "Leaflet map, feature drawing, bbox tool, intersections",
+                "paths": [
+                  "src/lib/map.js",
+                  "src/lib/render.js",
+                  "src/lib/drawBbox.js",
+                  "src/lib/userLocation.js",
+                  "src/lib/intersections.js"
+                ]
+              },
+              {
+                "id": "web-load",
+                "name": "Data loading",
+                "summary": "Pick release and themes, fetch parquet, cache tables",
+                "paths": [
+                  "src/lib/themes.js",
+                  "src/lib/controller.js"
+                ]
+              },
+              {
+                "id": "web-query",
+                "name": "Query engine",
+                "summary": "Compiles filters to SQL and runs them",
+                "paths": [
+                  "src/lib/pipeline.js",
+                  "src/lib/pipelineRunner.js",
+                  "src/lib/query.js",
+                  "src/lib/analysisQueries.js",
+                  "src/lib/fts.js",
+                  "src/lib/queryRunner.js"
+                ]
+              },
+              {
+                "id": "web-session",
+                "name": "Session and sharing",
+                "summary": "Saved snapviews, share links, restored sessions",
+                "paths": [
+                  "src/lib/snapviews.js",
+                  "src/lib/sessionState.js",
+                  "src/lib/urlState.js"
+                ]
+              },
+              {
+                "id": "web-store",
+                "quiet": true,
+                "name": "App state",
+                "summary": "Zustand store and theme constants",
+                "paths": [
+                  "src/lib/store.js",
+                  "src/lib/constants.js"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "duck",
+            "kind": "datastore",
+            "name": "DuckDB (in tab)",
+            "summary": "WASM database holding loaded parquet tables",
+            "paths": [
+              "src/lib/duckdb.js"
+            ]
+          },
+          {
+            "id": "idb",
+            "kind": "datastore",
+            "name": "IndexedDB",
+            "summary": "Browser store for snapview metadata and table cache",
+            "paths": [
+              "src/lib/snapviewDb.js"
+            ]
+          },
+          {
+            "id": "edge",
+            "kind": "container",
+            "name": "Pages proxy",
+            "summary": "Same-origin routes forwarding to the worker",
+            "paths": [
+              "functions/**"
+            ]
+          },
+          {
+            "id": "worker",
+            "kind": "container",
+            "name": "S3 proxy worker",
+            "summary": "Lists releases, themes, files; streams parquet from S3",
+            "paths": [
+              "worker/**"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "outside",
+        "kind": "outside",
+        "name": "Outside services",
+        "summary": "Overture data, basemap tiles, CDN",
+        "children": [
+          {
+            "id": "ext-overture",
+            "kind": "external",
+            "name": "Overture S3",
+            "summary": "Public parquet releases on AWS",
+            "detect": {
+              "hosts": "overturemaps-us-west-2\\.s3",
+              "label": "HTTPS"
+            }
+          },
+          {
+            "id": "ext-osm",
+            "kind": "external",
+            "name": "OpenStreetMap tiles",
+            "summary": "Basemap raster tiles",
+            "detect": {
+              "hosts": "tile\\.openstreetmap\\.org",
+              "label": "HTTPS"
+            }
+          },
+          {
+            "id": "ext-cdn",
+            "kind": "external",
+            "name": "jsDelivr CDN",
+            "summary": "Serves the DuckDB-WASM bundle",
+            "detect": {
+              "hosts": "cdn\\.jsdelivr\\.net",
+              "label": "HTTPS"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "links": [
+    {
+      "from": "user",
+      "to": "web",
+      "label": "HTTPS"
+    },
+    {
+      "from": "src/lib/themes.js",
+      "to": "functions/api/[[path]].js",
+      "label": "fetch /api"
+    },
+    {
+      "from": "src/lib/controller.js",
+      "to": "functions/api/[[path]].js",
+      "label": "fetch /api"
+    },
+    {
+      "from": "src/react/components/LoadModal.jsx",
+      "to": "functions/api/[[path]].js",
+      "label": "fetch /api"
+    },
+    {
+      "from": "src/lib/themes.js",
+      "to": "functions/release/[[path]].js",
+      "label": "range GET"
+    },
+    {
+      "from": "functions/api/[[path]].js",
+      "to": "worker/index.js",
+      "label": "HTTPS"
+    },
+    {
+      "from": "functions/release/[[path]].js",
+      "to": "worker/index.js",
+      "label": "HTTPS"
+    }
+  ],
+  "labels": [
+    {
+      "from": "**",
+      "to": "src/lib/duckdb.js",
+      "label": "SQL"
+    },
+    {
+      "from": "**",
+      "to": "src/lib/snapviewDb.js",
+      "label": "IndexedDB"
+    },
+    {
+      "from": "src/react/**",
+      "to": "src/lib/**",
+      "label": "calls"
+    }
+  ],
+  "notes": {
+    "index.html": "Page shell: one app div, loads main.jsx.",
+    "src/main.jsx": "Mounts the React App into the page.",
+    "src/style.css": "All app styling.",
+    "src/react/App.jsx": "Root component: init sequence, layout, load flow.",
+    "src/react/components/LoadModal.jsx": "Pick release and themes, see file counts, load.",
+    "src/react/components/FilterPipeline.jsx": "Build union/intersect/within/exclude pipeline nodes.",
+    "src/react/components/MapSearch.jsx": "Debounced name search across loaded themes.",
+    "src/react/components/SqlPanel.jsx": "Shows compiled SQL, lets user override it.",
+    "src/react/components/TablePanel.jsx": "Tabular view of pipeline results.",
+    "src/react/components/ProgressOverlay.jsx": "Full-screen progress with quips during loads.",
+    "src/react/components/StatusBar.jsx": "Bottom status line with rotating quips.",
+    "src/react/components/QueryStatusHud.jsx": "Recent query timings overlay.",
+    "src/react/components/ViewportCapPill.jsx": "Edit max features rendered in viewport.",
+    "src/react/components/SnapviewHistory.jsx": "List saved snapviews; reload, delete, analyse.",
+    "src/react/components/SnapviewMapOverlay.jsx": "Draws one snapview's features on the map.",
+    "src/react/components/SnapviewTableView.jsx": "Rows of a snapview table with name filter.",
+    "src/react/components/AnalysisPanel.jsx": "Compare two snapviews: matched and unmatched features.",
+    "src/react/components/SqlQueryPanel.jsx": "Free-form SQL against snapview tables, plotted.",
+    "src/lib/map.js": "Leaflet map init, bbox helpers, pan lock.",
+    "src/lib/render.js": "Turns rows into Leaflet shapes, colours, z-order.",
+    "src/lib/userLocation.js": "Browser geolocation as a promise.",
+    "src/lib/intersections.js": "Finds points shared by several themes in view.",
+    "src/lib/themes.js": "Release list, theme load, table cache, rerender.",
+    "src/lib/controller.js": "Load area, snapviews, cache clear, URL restore.",
+    "src/lib/query.js": "SQL fragments: bbox filter, cache select, fields.",
+    "src/lib/analysisQueries.js": "SQL for comparing snapview tables.",
+    "src/lib/queryRunner.js": "Runs SQL and records timing in the store.",
+    "src/lib/store.js": "Zustand store: status, themes, pipeline, snapviews.",
+    "src/lib/constants.js": "Proxy path, theme colours, per-theme field lists.",
+    "src/lib/duckdb.js": "Starts DuckDB-WASM, hands out the connection.",
+    "src/lib/snapviewDb.js": "IndexedDB wrapper for snapview meta and table cache.",
+    "src/lib/snapviews.js": "Snapview bbox layer on the map, show/hide.",
+    "worker/index.js": "Cloudflare Worker: releases, themes, files, S3 pass-through."
+  }
+}
